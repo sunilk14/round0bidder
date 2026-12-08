@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations
 from numbers import Real
 
@@ -8,7 +8,7 @@ from ortools.sat.python import cp_model
 @dataclass(frozen=True)
 class SectionSettings:
     max_overlap: int = 12
-    split_above: int = 70
+    split_above: int = field(default=65, init=False)
     max_n_groups: int = 10
     expand_group_limit_to_fit: bool = True
     max_group_size: int = 4
@@ -71,11 +71,10 @@ def read_bids(workbook, cohort_sheets, *, include_metadata=False):
 def solve_term(course_bids, settings, *, course_metadata=None):
     course_metadata = course_metadata or {}
     section_capacity = 60
-    split_threshold = min(settings.split_above, 2 * section_capacity)
     sections_by_course = {
         course: [
             (*course, number)
-            for number in range(1, 3 if len(bidders) > split_threshold else 2)
+            for number in range(1, 3 if len(bidders) > settings.split_above else 2)
         ]
         for course, bidders in sorted(course_bids.items())
     }
@@ -93,6 +92,9 @@ def solve_term(course_bids, settings, *, course_metadata=None):
     minimum_groups = {
         category: -(-count // settings.max_group_size) for category, count in counts.items()
     }
+    for course, offered in sections_by_course.items():
+        category = "visiting" if course in visiting_courses else "internal"
+        minimum_groups[category] = max(minimum_groups[category], len(offered))
     limits = {
         category: max(limit, minimum_groups[category]) if settings.expand_group_limit_to_fit else limit
         for category, limit in configured_limits.items()
@@ -153,8 +155,9 @@ def solve_term(course_bids, settings, *, course_metadata=None):
             )
         choices[offered[1]] = second_section
 
-        # Interchanging section labels gives the same solution.
-        model.Add(group_of[offered[0]] <= group_of[offered[1]])
+        # Sections share the course's faculty and must use distinct groups.
+        # Order the group indices to break section-label symmetry.
+        model.Add(group_of[offered[0]] < group_of[offered[1]])
 
     costs = []
     for first_course, second_course in combinations(sections_by_course, 2):

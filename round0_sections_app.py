@@ -78,14 +78,14 @@ def main():
     defaults = SectionSettings()
     with st.sidebar:
         st.header("Solver settings")
+        st.caption(f"Split courses above this many bidders: {defaults.split_above}")
         settings = SectionSettings(
-            max_overlap=st.slider("Maximum shared students per pair", 0, 500, defaults.max_overlap),
-            split_above=st.slider("Split courses above this many bidders", 1, 500, defaults.split_above),
-            max_internal_groups=st.slider("Maximum internal faculty groups per term", 0, 100,
+            max_overlap=st.slider("Maximum shared students per pair", 0, 50, defaults.max_overlap),
+            max_internal_groups=st.slider("Maximum internal faculty groups per term", 0, 50,
                                           defaults.max_n_groups),
-            max_visiting_groups=st.slider("Maximum visiting faculty groups per term", 0, 100,
+            max_visiting_groups=st.slider("Maximum visiting faculty groups per term", 0, 50,
                                           defaults.max_visiting_groups),
-            max_group_size=st.slider("Maximum sections per group", 1, 100, defaults.max_group_size),
+            max_group_size=st.slider("Maximum sections per group", 1, 50, defaults.max_group_size),
             max_solve_seconds=st.slider("Solve time per term (seconds)", 1, 600, defaults.max_solve_seconds),
             expand_group_limit_to_fit=st.select_slider(
                 "Expand group limit to fit sections", options=[False, True],
